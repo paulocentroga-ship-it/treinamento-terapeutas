@@ -363,7 +363,7 @@ document.getElementById("enviar").onclick = function(){
     nome: nome, cpf: cpf,
     data_envio: new Date().toISOString(),
     versao_treinamento: "v2 — Envio de Notas Fiscais, 11/2026",
-    build: "2026-11-17-17:40-v3",
+    build: "2026-11-26-11:15-v4",
     user_agent: navigator.userAgent,
     pagina: location.href
   };
@@ -371,7 +371,11 @@ document.getElementById("enviar").onclick = function(){
   else {
     // JPEG direto do canvas principal (fundo já é branco) — evita o bug do iOS
     // que perde áreas do desenho ao copiar para um segundo canvas
-    payload.assinatura = cv.toDataURL("image/jpeg", 0.8);
+    // Compressão agressiva: o webhook corta payloads grandes no transporte
+    // (caso Nathalia 26/11: 5092 bytes chegaram de ~19KB). JPEG 0.5 fica ~6-8KB.
+    var q = 0.5, data = cv.toDataURL("image/jpeg", q);
+    while(data.length > 14000 && q > 0.25){ q -= 0.1; data = cv.toDataURL("image/jpeg", q); }
+    payload.assinatura = data;
   }
   fetch(WEBHOOK_URL + "?secret=" + WEBHOOK_SECRET, {
     method: "POST",
